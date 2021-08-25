@@ -29,7 +29,9 @@ Hashicopr go-plugin seems promising is vastly used. Rpc based plugin is better a
 
 ### Architecture
 
-Take source plugin as an example.
+Take source plugin as an example. Main program will invoke the plugin when needed by os.exec and sending the context as the argument and they will establish the data and control pipeline through MQ. The connection will retain until a stop control signal is received from the main program. Source plugin can then keep feeding data to MQ data pipeline and finally go into the rules.
+
+![arch](portable_source_arch.png)
 
 ### Usage
 
