@@ -1,4 +1,4 @@
-## Problem
+## how to support do aggregation inside an event
 
  ``` 
  select * from events;
