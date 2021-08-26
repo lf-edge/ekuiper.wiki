@@ -16,7 +16,7 @@ Thus, we would like to offer another "portable" plugin solution for users to:
 1. Build once and run for all environment. The plugin will only need to rebuild when there are breaking changes in eKuiper plugin interface which is very infrequent.
 2. Cross language support. Allow to compose the plugin with various programming languages.
 3. Unify API between native and portable plugin. This means we need to communicate both control and data info between eKuiper and plugin.
-> One questions is that is it necessary to keep the same interface for different languages? For example, some of value in context object is not useful & not necessary in other languages?
+> One questions is that it's necessary to keep the same interface for different languages? For example, some of value in context object is not useful & not necessary in other languages?
 
 4. Dynamic loading/unloading plugins without need to restart eKuiper main process.
 
