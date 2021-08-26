@@ -2,6 +2,7 @@
 
 - Status: Design
 - Author: Jiyong Huang
+- Co-author: Rocky Jin
 - Discussion: <https://github.com/lf-edge/ekuiper/issues/765>
 
 ## Requirement
@@ -15,15 +16,16 @@ Thus, we would like to offer another "portable" plugin solution for users to:
 1. Build once and run for all environment. The plugin will only need to rebuild when there are breaking changes in eKuiper plugin interface which is very infrequent.
 2. Cross language support. Allow to compose the plugin with various programming languages.
 3. Unify API between native and portable plugin. This means we need to communicate both control and data info between eKuiper and plugin.
+4. Dynamic loading/unloading plugins without need to restart eKuiper main process.
 
 ### Survey
 
-The plugin can run in-process or in a seperate process. Native plugin is the official and nearly only in-process solution. The portable plugin must be a seperate process. Seperate process solution also have at least two types:
+The plugin can run in-process or in a separate process. Native plugin is the official and nearly only in-process solution. The portable plugin must be a separate process. Separate process solution also have at least two types:
 
 1. rpc based plugin, typically [hashicorp goplugin](https://github.com/hashicorp/go-plugin).
 2. mq based plugin
 
-Hashicopr go-plugin seems promising is vastly used. Rpc based plugin is better at handling control message than data processing. Considering eKuiper plugin's scenario, they all use in a streaming environment which is data centric and require a long connection. It is more suitable to use mq based solution.
+Hashicorp go-plugin seems promising is vastly used. Rpc based plugin is better at handling control message than data processing. Considering eKuiper plugin's scenario, they all use in a streaming environment which is data centric and require a long connection. It is more suitable to use mq based solution.
 
 ## Design
 
@@ -46,6 +48,8 @@ The steps to create plugin is similar to current native plugin.
 We will provide SDK for all mainstream language. Take Golang as an example, the development in Golang will very much like the native API. Below is a sample source plugin which will feed the hardcoded json data to the eKuiper. The plugin development is almost the same as native plugin which implements ths source interface. The only difference will be the export section. For the portable plugin, each plugin will be run as a seperate process, so it will need a main function and call the `start` function provided by the SDK.
 
 In the portable version, the context may not be able to provide exactly the same funtionality such as state storage. Need to investigate more.
+
+> state storage APIs should be provided in SDK as well? Possibly the native Go state lib should expose external interfaces (such as rpc interface), so that the different language API could support them. - Rocky
 
 ```go
 package main
