@@ -8,22 +8,41 @@ Currently, we already have a memory sink to eat the sink result. We can use it a
 ### Usage
 
 - In the the first rule as publisher, add the sink like:
-> ```json
-> {
->   "memory": {
->         "id": "memory-1",
->         "topic": "devices/result",
->         "retained": false
->       }
-> }
-> ```
+```json
+{
+  "rules": [
+	 	{
+			"id": "rule1",
+			"sql": "SELECT a, b as c FROM demo",
+		},
+		{
+			"id": "rule2",
+			"sql": "SELECT a, c FROM rule1",
+			"from": "rule1"
+		},
+		{
+			"id": "rule3",
+			"sql": "SELECT a FROM rule2",
+			"from": "rule2"
+		}
+	],
+	"actions": [
+	    {
+	      "log": {}
+	    },
+	    {
+	      "mqtt": {
+	        "server": "tcp://127.0.0.1:1883",
+	        "topic": "demoSink"
+	      }
+	    }
+	]
+}
+```
+This definition will create all sql operators and connect them via source/sink elements.
 
-- In the second rule as the subscriber, read the stream of memory type
-> ```sql
-> demo (
-> 		...
-> 	) WITH (TYPE="memory", DATASOURCE="devices/result", ID="memory-1", CONF_KEY="demo");
-> ```
+### Memory sink/source
+In order to connect certain sql operators there there is need for an inmemory data structure which can serve as source or sink. 
 
 ### Considered features
 
