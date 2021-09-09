@@ -31,13 +31,11 @@ Hashicorp go-plugin seems promising is vastly used. Rpc based plugin is better a
 
 ## Design
 
-### Architecture
-
 Take source plugin as an example. Main program will invoke the plugin when needed by os.exec and sending the context as the argument and they will establish the data and control pipeline through MQ. The connection will retain until a stop control signal is received from the main program. Source plugin can then keep feeding data to MQ data pipeline and finally go into the rules.
 
 ![arch](portable_source_arch.png)
 
-### Usage
+## Usage
 
 The steps to create plugin is similar to current native plugin.
 
@@ -45,9 +43,11 @@ The steps to create plugin is similar to current native plugin.
 2. Build or package the plugin depending on the programing language.
 3. Register the plugin by eKuiper file/REST/CLI.
 
-#### Develop
+We will provide SDK for all mainstream language. Below, let's take golang and python as examples.
 
-We will provide SDK for all mainstream language. Take Golang as an example, the development in Golang will very much like the native API. Below is a sample source plugin which will feed the hardcoded json data to the eKuiper. The plugin development is almost the same as native plugin which implements ths source interface. The only difference will be the export section. For the portable plugin, each plugin will be run as a seperate process, so it will need a main function and call the `start` function provided by the SDK.
+### Go
+
+Take Golang as an example, the development in Golang will very much like the native API. Below is a sample source plugin which will feed the hardcoded json data to the eKuiper. The plugin development is almost the same as native plugin which implements ths source interface. The only difference will be the export section. For the portable plugin, each plugin will be run as a seperate process, so it will need a main function and call the `start` function provided by the SDK.
 
 In the portable version, the context may not be able to provide exactly the same funtionality such as state storage. Need to investigate more.
 
@@ -125,7 +125,90 @@ This step will be much more simplified. It depends on programing language for ho
 
 For golang written plugin, just use `go build` exactly the same as build a common program and package the built executable.
 
-### Implementation
+### Python
+
+To use python plugin, the user must install python environment and the required pip in the dev and production system.
+
+1. Python environment to make sure `python` command is available.
+2. Install dependencies by pip includes ekuiper for ekuiper python plugin sdk and pynng for the nng client.
+
+   ```shell
+   pip install pynng
+   pip install ekuiper
+   ```
+
+The python plugin will need to inherit the corresponding class source/func/sink by implementing a similar set of abstract functions and in the main function call the inherited run function to start running. Below is an example.
+
+```python
+import time
+
+from sources.source import ekuiper
+
+class PyJson(Source):
+    def __init__(self):
+        self.data = {"name":"pyjson", "value": 2021}
+
+    def configure(self, datasource, conf):
+        print("configuring with datasource {} and conf {}".format(datasource, conf))
+
+    def open(self, ctx):
+        print("opening")
+        for i in range(100):
+            ctx.emit(self.data, None)
+            print("emit")
+            time.sleep(30)
+
+    def close(self, ctx):
+        print("closing")
+
+if __name__ == '__main__':
+    plugin = PyJson()
+    plugin.run()
+```
+
+#### Build or package
+
+As python is an interpretive language, we don't need to build it. Just package the source code and specify the entry file in the management api.
+
+```text
+POST http://{{host}}/plugins/sources
+Content-Type: application/json
+
+{"name":"pyjson","file":"http://yourhost/plugin/testzips/sources/pyjson.zip", "kind": 1, "language": "python","executable": "pyjson.py"}
+```
+
+### Management
+
+1. By REST/CLI
+   - Create: **Reuse the same API, only add some properties to the model**. Flatting all the properties, which means some propeties only apply to *0(native)* while some only apply to *1(portable)*.
+      - Create Native Plugin, with `kind` default to "native"
+  
+      ```text
+      POST http://{{host}}/plugins/functions
+      Content-Type: application/json
+
+      {"name":"labelImage", "file": "https://www.emqx.io/downloads/kuiper-plugins/v1.1.2/debian/functions/labelImage_amd64.zip"}
+      ```
+
+      - Create Portable Plugin, add some more propeties `kind`, `language`, `executable`
+
+      ```text
+      POST http://{{host}}/plugins/functions
+      Content-Type: application/json
+
+      {"name":"labelImage", "file": "https://www.emqx.io/downloads/kuiper-plugins/v1.1.2/debian/functions/labelImage_amd64.zip", "kind": 1, "languge":"go", "executable":"labelImage"}
+      ```
+
+2. By file: Like native plugin, put the file in the plugin folder will load it directly. Currently, we load plugin by `*.so` postfix. For portable plugin, this is not working, we need to design:
+   - [ ] What file format to be placed?
+   - [ ] version handling
+   - [ ] Deleted plugin handling
+
+**Recommend breaking change here:** plugin json file become mandatory to define all these meta data. Which will also be useful for property reading/validation. 
+
+Drawback: may forget to sync between plugin file and its json.
+
+## Implementation
 
 The implementation will include two parts.
 
@@ -137,3 +220,28 @@ The implementation will include two parts.
       3. Establish control pipeline and handle control signals as mq client
 
 The MQ must be small and embeddable, so brokerless MQ is a good option. We have two options zeromq and [mangos](https://github.com/nanomsg/mangos). I have done some initial prototype with mangos. By embedding it, the footprint is increased less than 1MB and it is written in pure Golang. Additionally, it supports all OS including Windows and all mainstream programing language client.
+  
+### Runtime
+
+There are two parts of runtime
+
+1. eKuiper plugin management runtime
+2. plugin runtime of various language
+
+For eKuiper plugin management runtime, it will need to handle:
+
+1. Manage the register of portable plugin by REST/CLI or file in plugins folder.
+2. Fetch the correct portable plugin when creating a rule refer to the plugin.
+3. Instantiate the source node with the portable plugin, which means start the plugin process. Notice that, the executable for the plugin may be different in different os.
+4. Establish the nanomsg connection to the plugin
+5. Handle shared source instance
+6. Portable plugin health check and error handling
+7. Control the plugin: start, stop, restart, delete
+8. Provide the plugin context: logger, state
+
+For the plugin runtime, it will need to handle:
+
+1. Contruct the local context by parsing command arguments
+2. Establish the nanomsg connection to eKuiper
+3. Handle data and control communication with eKuiper
+4. Clean up if killed
