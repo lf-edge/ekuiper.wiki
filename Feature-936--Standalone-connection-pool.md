@@ -39,4 +39,69 @@ Sink need implements these methods
     }
 
 ```
+
+## Design
+Add a new interface for connection reuse case , and all buildin source/sink rewrite with the new interface. 
+For legancy source sink plugin, do not support connection reuse. Need think about how to support the new interface and legancy ones
+
+The interface just like this
+
+```golang
+   type EKuiperClient interface {
+        //Called during initialization.
+	Configure(props map[string]interface{}) error
+
+	//Should be sync function for normal case. 
+	Connect(ctx StreamContext) error
+	
+	//Called when each row of data has transferred to this sink
+	Receive(ctx StreamContext, consumer chan<- SourceTuple, errCh chan<- error) error
+
+        //Called when each row of data has transferred to this sink
+        Send(ctx StreamContext, data interface{}) error
+
+	Closable
+    }
+```
+## Use cases
+
+### case1
+|  configure   | properties  | mqtt client numbers |
+|  ----  | ----  |----  |
+| create mqtt stream  demo1  | share stream: false | 0 |
+| create rule1 reference demo1  | share connection: true | 1 |
+| create rule2 reference demo1  | share connection: true | 2 |
+| create rule3 reference demo1  | share connection: true | 3 |
+
+### case2
+|  configure   | properties  | mqtt client numbers |
+|  ----  | ----  |----  |
+| create mqtt stream  demo1  | stream: false | 0 |
+| create rule1 reference demo1  | share connection: false | 2 |
+| create rule2 reference demo1  | share connection: false | 4 |
+| create rule3 reference demo1  | share connection: false | 6 |
+
+### case3
+|  configure   | properties  | mqtt client numbers |
+|  ----  | ----  |----  |
+| create mqtt stream  demo1  | stream: shared | 0 |
+| create rule1 reference demo1  | share connection: true | 1 |
+| create rule2 reference demo1  | share connection: true | 1 |
+| create rule3 reference demo1  | share connection: true | 1 |
+
+
+### case4
+|  configure   | properties  | mqtt client numbers |
+|  ----  | ----  |----  |
+| create mqtt stream  demo1  | share stream: shared | 0 |
+| create rule1 reference demo1  | share connection: false | 2 |
+| create rule2 reference demo1  | share connection: false | 3 |
+| create rule3 reference demo1  | share connection: false | 4 |
+
+
+
+
+## Management
+
+
  
