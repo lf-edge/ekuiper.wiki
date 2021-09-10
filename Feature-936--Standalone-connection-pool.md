@@ -64,6 +64,7 @@ The interface just like this
     }
 ```
 ## Use cases
+Both Source and Sink are mqtt connections
 
 ### case1
 |  configure   | properties  | mqtt client numbers |
