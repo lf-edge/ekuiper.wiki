@@ -13,48 +13,25 @@ However, in some cases both ``Source`` and ``Sink`` are the same type, which mea
  - There is no way for EdgeX sink to connect to secure redis. This could be a way to reuse the connection with source 
 
 ## Survey
-At existing implement, Source and Sink set up and hold the connection by themself. We need introduce a connection pool from which Source and Sink can get connections. Here is an example: https://github.com/fatih/pool
+At existing implement, Source and Sink set up and hold the client instances by themselvs. We can introduce a ``client-manager`` entity to maintain different client instances. Since the client instance are thread-safe, so can be used by different Sources and Sinks at the same time.
+### TODO add a picture here
     
- 
-Source need implements these methods
- ```golang
-    type Source interface {
-	 //Should be sync function for normal case. The container will run it in go func
-	 Open(ctx StreamContext, consumer chan<- SourceTuple, errCh chan<- error)
-	 //Called during initialization. Configure the source with the data source(e.g. topic for mqtt) and the properties
-	 //read from the yaml
-	 Configure(datasource string, props map[string]interface{}) error
-	 Closable
-   }
- ```
-Sink need implements these methods
-```golang
-   type Sink interface {
-	//Should be sync function for normal case. The container will run it in go func
-	Open(ctx StreamContext) error
-	//Called during initialization. Configure the sink with the properties from rule action definition
-	Configure(props map[string]interface{}) error
-	//Called when each row of data has transferred to this sink
-	Collect(ctx StreamContext, data interface{}) error
-	Closable
-    }
-
-```
 
 ## Design
-Now we support different connection types, like EdgeX、MQTT. Under each connection types, user can configure multiple configure keys. When user set up a stream, he chooses the connection type and configure key.
-After that, eKuiper knows how to set up the connection: 
+As multiple input/output middleware, eKuiper not only supports different protocols, like MQTT, EdgeX, but also supports connection to different endpointURLs under same connection type. For example, both Source and Sink use MQTT protocol but connect to different endpoints. The key to support this is user can create custom configuration under connection protocol, when create the Sink/Source, user
+can choose the configuration they write before. by this way, eKuiper knows how to set up the connection: 
 - Set up which kind client, MQTT or EdgeX
-- Connect to which endpoint
+- Connect to which endpointURL
 
-In order to share the connection, we need introduce connection pool to manage the connections. Source and Sink just get the target connection from pools, when finish using, return it. The connection pool must have these capabilities:
+In order to share the connection, we can use ``client-manager`` entity to manage the connections. This manager is a key-value storage for different client instances:  connection type and configuration key's combination as the key, client instances as values.
+The connection pool must have these capabilities:
 - builder function to build different client types according to the connection type and configure key
 - get the unique connection by the connection type and configure key
 - when all Sink and Source have no reference to a specific connection, should close it
 
-According to the user configuration, the Sink/Soure implement should decide whether use the share connection. 
-When use share connection, need get connection from Connection pool; otherwise, just init the connection by itself.
-Connection pool should provide the following APIs           
+According to the user configuration, the Sink/Soure should decide whether use the share connection. 
+When use share connection, need get connection from ``client-manager``; otherwise, just init the connection by itself.
+``client-manager`` should provide the following APIs:           
 
 ```golang
         // called anytime when need get the client
@@ -63,6 +40,7 @@ Connection pool should provide the following APIs
 	// called when this source/sink exit 
 	Close(connectionType string, configKey strgin) error
 ```
+### Example
 
 
 
