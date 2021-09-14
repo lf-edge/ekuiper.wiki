@@ -40,8 +40,10 @@ When use share connection, need get connection from ``client-manager``; otherwis
 	// called when this source/sink exit 
 	Close(connectionType string, configKey strgin) error
 ```
-### Example
-
+### UseCase Example
+  In this example, user need MQTT as the Source and Sink
+  
+   
 
 
 ## Management
