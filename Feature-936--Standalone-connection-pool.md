@@ -55,6 +55,9 @@ In order to share the connection, we need introduce connection pool to manage th
 According to the user configure, the Sink/Soure implement should decide whether use the share connection. 
 When use share connection, need get connection from Connection pool; otherwise, just init the connection by itself.
 
+> concerns: the connection from ? 
+            
+
 ```golang
         
 	GetConnection(connectionType string, configKey strgin) (interface{}, error)
