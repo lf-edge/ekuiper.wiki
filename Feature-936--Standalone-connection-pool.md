@@ -13,7 +13,8 @@ However, in some cases both ``Source`` and ``Sink`` are the same type, which mea
  - There is no way for EdgeX sink to connect to secure redis. This could be a way to reuse the connection with source 
 
 ## Survey
-At existing implement, Source and Sink are different instances even though they are same kind. 
+At existing implement, Source and Sink set up and hold the connection by themself. We need introduce a connection pool from which Source and Sink can get connections. Here is an example: https://github.com/fatih/pool
+    
  
 Source need implements these methods
  ```golang
@@ -41,65 +42,26 @@ Sink need implements these methods
 ```
 
 ## Design
-Add a new interface for connection reuse case , and all buildin source/sink rewrite with the new interface. 
-For legancy source sink plugin, do not support connection reuse. Need think about how to support the new interface and legancy ones
+Now we support different connection types, like EdgeX、MQTT. Under each connection types, user can configure multiple configure keys. When user set up a stream, he chooses the connection type and configure key.
+After that, eKuiper knows how to set up the connection: 
+- Set up which kind client, MQTT or EdgeX
+- Connect to which endpoint
 
-The interface just like this
+In order to share the connection, we need introduce connection pool to manage the connections. Source and Sink just get the target connection from pools, when finish using, return it back. The connection pool must have these capabilities:
+- builder function to build different client types according to the connection types and configure key.
+- get the unique connection by the connection types and configure key
+- when all Sink and Source have no reference to a sprcific connection, should close the connection
+
+According to the user configure, the Sink implement should decide whether use the share connection. Connection pool should provide theses APIs
 
 ```golang
-   type EKuiperClient interface {
-        //Called during initialization.
-	Configure(props map[string]interface{}) error
+        
+	GetConnection(connectionType string, configKey strgin) (interface{}, error)
 
-	//Should be sync function for normal case. 
-	Connect(ctx StreamContext) error
+	//return the connection
+	Close(connectionType string, configKey strgin) error
 	
-	//Called when each row of data has transferred to this sink
-	Receive(ctx StreamContext, consumer chan<- SourceTuple, errCh chan<- error) error
-
-        //Called when each row of data has transferred to this sink
-        Send(ctx StreamContext, data interface{}) error
-
-	Closable
-    }
 ```
-## Use cases
-Both Source and Sink are mqtt connections
-
-### case1
-|  configure   | properties  | mqtt client numbers |
-|  ----  | ----  |----  |
-| create mqtt stream  demo1  | share stream: false | 0 |
-| create rule1 reference demo1  | share connection: true | 1 |
-| create rule2 reference demo1  | share connection: true | 2 |
-| create rule3 reference demo1  | share connection: true | 3 |
-
-### case2
-|  configure   | properties  | mqtt client numbers |
-|  ----  | ----  |----  |
-| create mqtt stream  demo1  | stream: false | 0 |
-| create rule1 reference demo1  | share connection: false | 2 |
-| create rule2 reference demo1  | share connection: false | 4 |
-| create rule3 reference demo1  | share connection: false | 6 |
-
-### case3
-|  configure   | properties  | mqtt client numbers |
-|  ----  | ----  |----  |
-| create mqtt stream  demo1  | stream: shared | 0 |
-| create rule1 reference demo1  | share connection: true | 1 |
-| create rule2 reference demo1  | share connection: true | 1 |
-| create rule3 reference demo1  | share connection: true | 1 |
-
-
-### case4
-|  configure   | properties  | mqtt client numbers |
-|  ----  | ----  |----  |
-| create mqtt stream  demo1  | share stream: shared | 0 |
-| create rule1 reference demo1  | share connection: false | 2 |
-| create rule2 reference demo1  | share connection: false | 3 |
-| create rule3 reference demo1  | share connection: false | 4 |
-
-
 
 
 ## Management
