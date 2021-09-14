@@ -52,19 +52,16 @@ In order to share the connection, we need introduce connection pool to manage th
 - get the unique connection by the connection type and configure key
 - when all Sink and Source have no reference to a specific connection, should close it
 
-According to the user configure, the Sink/Soure implement should decide whether use the share connection. 
+According to the user configuration, the Sink/Soure implement should decide whether use the share connection. 
 When use share connection, need get connection from Connection pool; otherwise, just init the connection by itself.
-
-> concerns: the connection from ? 
-            
+Connection pool should provide the following APIs           
 
 ```golang
-        
+        // called anytime when need get the client
 	GetConnection(connectionType string, configKey strgin) (interface{}, error)
 
-	//return the connection
+	// called when this source/sink exit 
 	Close(connectionType string, configKey strgin) error
-	
 ```
 
 
