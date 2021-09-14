@@ -47,10 +47,10 @@ After that, eKuiper knows how to set up the connection:
 - Set up which kind client, MQTT or EdgeX
 - Connect to which endpoint
 
-In order to share the connection, we need introduce connection pool to manage the connections. Source and Sink just get the target connection from pools, when finish using, return it back. The connection pool must have these capabilities:
-- builder function to build different client types according to the connection types and configure key.
-- get the unique connection by the connection types and configure key
-- when all Sink and Source have no reference to a sprcific connection, should close the connection
+In order to share the connection, we need introduce connection pool to manage the connections. Source and Sink just get the target connection from pools, when finish using, return it. The connection pool must have these capabilities:
+- builder function to build different client types according to the connection type and configure key
+- get the unique connection by the connection type and configure key
+- when all Sink and Source have no reference to a specific connection, should close the it
 
 According to the user configure, the Sink implement should decide whether use the share connection. Connection pool should provide theses APIs
 
@@ -64,7 +64,21 @@ According to the user configure, the Sink implement should decide whether use th
 ```
 
 
+
 ## Management
 
+### configure model
+recommand configuration file layout
+```
+   etc/connection
+      mqtt.yaml
+      edgex.yaml
+   etc/sources
+      
+   etc/sinks
+  
+```
+
+```
 
  
