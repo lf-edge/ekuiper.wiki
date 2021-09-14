@@ -50,9 +50,10 @@ After that, eKuiper knows how to set up the connection:
 In order to share the connection, we need introduce connection pool to manage the connections. Source and Sink just get the target connection from pools, when finish using, return it. The connection pool must have these capabilities:
 - builder function to build different client types according to the connection type and configure key
 - get the unique connection by the connection type and configure key
-- when all Sink and Source have no reference to a specific connection, should close the it
+- when all Sink and Source have no reference to a specific connection, should close it
 
-According to the user configure, the Sink implement should decide whether use the share connection. Connection pool should provide theses APIs
+According to the user configure, the Sink/Soure implement should decide whether use the share connection. 
+When use share connection, need get connection from Connection pool; otherwise, just init the connection by itself.
 
 ```golang
         
@@ -70,11 +71,7 @@ According to the user configure, the Sink implement should decide whether use th
 ### configure model
 recommand configuration file layout
 ```
-   etc/connection
-      mqtt.yaml
-      edgex.yaml
-   etc/sources
-      
+   etc/sources   
    etc/sinks
   
 ```
