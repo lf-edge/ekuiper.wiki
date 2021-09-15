@@ -41,7 +41,48 @@ When use share connection, need get connection from ``client-manager``; otherwis
 	Close(connectionType string, configKey strgin) error
 ```
 ### UseCase Example
-  In this example, user need MQTT as the Source and Sink
+  In this example, user need MQTT as the Source and Sink. He need do the these steps:
+  1. write custom configure items under configuration file's connection part. In this example, we will use mqtt connection and ``mqtt_config1`` item.
+
+``` yaml
+mqtt:
+  mqtt_config1: 
+      servers: [tcp://127.0.0.1:1883]
+      username: user1
+      password: 123456
+
+  mqtt_config2:
+    servers: [ tcp://127.0.0.2:1883]
+    username: user2
+    password: 12345678
+```
+  2. create stream and specify ``CONF_KEY=mqtt_config1``. This will let Source use mqtt and mqtt_config1's configuration to connect
+``` shell
+  demo (
+		USERID BIGINT,
+		FIRST_NAME STRING,
+		LAST_NAME STRING,
+		NICKNAMES ARRAY(STRING),
+		Gender BOOLEAN
+	) WITH (DATASOURCE="test/", FORMAT="JSON", TYPE="mqtt", CONF_KEY="mqtt_config1");
+
+``` 
+  3. create actions and specify ``CONF_KEY=mqtt_config1``. This will let Source use mqtt and mqtt_config1's configuration to connect
+``` shell
+  "mqtt": {
+        "CONF_KEY": "mqtt_config1",
+        "server": "ssl://xyz-ats.iot.us-east-1.amazonaws.com:8883",
+        "topic": "devices/result",
+        "qos": 1,
+        "clientId": "demo_001",
+        "certificationPath": "keys/d3807d9fa5-certificate.pem",
+        "privateKeyPath": "keys/d3807d9fa5-private.pem.key", 
+        "insecureSkipVerify": false,
+        "retained": false
+      }
+```
+
+
   
    
 
