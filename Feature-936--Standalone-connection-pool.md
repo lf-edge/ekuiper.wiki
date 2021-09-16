@@ -35,6 +35,17 @@ The ``client-manager`` must have these capabilities:
 	ReleaseConnection(connectionType string, configKey strgin) error
 ```
 
+These two APIs will be provided to users by ctx API, Sink/Source can call in this way
+```golang
+        // called anytime when need the client
+	ctx.GetConnection(connectionType string, configKey strgin) (interface{}, error)
+
+	// called when this source/sink exit 
+	ctx.ReleaseConnection(connectionType string, configKey strgin) error
+```
+The implement is DefaultContext will add these two new APIs and ``client-manager`` will be injected into Source/Sink Context, the ctx API will  delegate to ``client-manager`` APIs.
+
+
 
 ## Use Example
   In this example, Source and Sink use MQTT.
