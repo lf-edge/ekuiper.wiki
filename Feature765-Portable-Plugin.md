@@ -16,8 +16,6 @@ Thus, we would like to offer another "portable" plugin solution for users to:
 1. Build once and run for all environment. The plugin will only need to rebuild when there are breaking changes in eKuiper plugin interface which is very infrequent.
 2. Cross language support. Allow to compose the plugin with various programming languages.
 3. Unify API between native and portable plugin. This means we need to communicate both control and data info between eKuiper and plugin.
-> One questions is that it's necessary to keep the same interface for different languages? For example, some of value in context object is not useful & not necessary in other languages?
-
 4. Dynamic loading/unloading plugins without need to restart eKuiper main process.
 
 ### Survey
@@ -35,11 +33,38 @@ Take source plugin as an example. Main program will invoke the plugin when neede
 
 ![arch](portable_source_arch.png)
 
+Each portable plugin registration will be run as a standalone process. In order to avoid process overhead, each portable plugin registration can include multiple plugins aka. *symbols* of all kinds. Basically, users would bundle a set of plugin into a zip and register it in batch with REST API. The set of symbols will be run in the same process in runtime. If the plugins need process separation, then the users can create two plugin registration separately.
+
+Thus, there are two levels of a portable plugin: plugin and symbols. Each symbol could be a source, sink or function. Thus, when defining a portable plugin, users can get a set of new source, sink and function registered.
+
+For example, users can define a plugin named `car` and export many symbols for source, sink and function. The definition will be presented as a json file as below:
+
+```json
+{
+  "name": "car",
+  "version": "v1.0.0",
+  "language": "go",
+  "executable": "server",
+  "sources": [
+    "json","udp","sync"
+  ],
+  "sinks": [
+    "command"
+  ],
+  "functions": [
+    "link", "rank"
+  ]
+}
+```
+
+
 ## Usage
 
 The steps to create plugin is similar to current native plugin.
 
 1. Develop the plugin with SDK.
+   1. Develop each plugin symbol by implementing corresponding interfaces
+   2. Develop the main program to serve all the symbols as one plugin
 2. Build or package the plugin depending on the programing language.
 3. Register the plugin by eKuiper file/REST/CLI.
 
@@ -49,9 +74,7 @@ We will provide SDK for all mainstream language. Below, let's take golang and py
 
 Take Golang as an example, the development in Golang will very much like the native API. Below is a sample source plugin which will feed the hardcoded json data to the eKuiper. The plugin development is almost the same as native plugin which implements ths source interface. The only difference will be the export section. For the portable plugin, each plugin will be run as a seperate process, so it will need a main function and call the `start` function provided by the SDK.
 
-In the portable version, the context may not be able to provide exactly the same funtionality such as state storage. Need to investigate more.
-
-> state storage APIs should be provided in SDK as well? Possibly the native Go state lib should expose external interfaces (such as rpc interface), so that the different language API could support them. - Rocky
+In the portable version, the context may not be able to provide exactly the same funtionality such as state storage. Need to investigate more. Below is an example source plugin implementation.
 
 ```go
 package main
@@ -112,11 +135,31 @@ func(s *json) Close(ctx api.StreamContext) error {
  ctx.GetLogger().Infof("Closing json source")
  return nil
 }
+```
 
-// The only difference is in the export
+Next, the user can continue to develop more plugins of source, function and sink with the similar pattern. After all plugins developed, we need to create a main program to register these plugins and provide the entry to run the plugin. Below is an example:
+
+```go
+package main
+
+import (
+  sdk "github.com/lf-edge/ekuiper-plugin-sdk"
+  "github.com/lf-edge/ekuiper-plugin-sdk/api"
+  "os"
+)
+
 func main(){
- sdk.Start(os.Args, &json{})
+  sdk.Start(os.Args, &sdk.PluginConfig{
+    Sources: map[string]sdk.NewSourceFunc{
+      "json": func() api.Source {
+        return &jsonSource{}
+      },
+      "anotherSource": func() api.Source {
+        return &anotehrSource{}
+      },
+  }})
 }
+
 ```
 
 #### Build or package
@@ -160,11 +203,9 @@ class PyJson(Source):
 
     def close(self, ctx):
         print("closing")
-
-if __name__ == '__main__':
-    plugin = PyJson()
-    plugin.run()
 ```
+
+// TODO add the python main file
 
 #### Build or package
 
@@ -179,34 +220,107 @@ Content-Type: application/json
 
 ### Management
 
-1. By REST/CLI
-   - Create: **Reuse the same API, only add some properties to the model**. Flatting all the properties, which means some propeties only apply to *0(native)* while some only apply to *1(portable)*.
-      - Create Native Plugin, with `kind` default to "native"
+1. By REST/CLI. Unlike native plugin, the portable plugin can only create a set of `symbols` together. So we will add a new endpoint to distinguish it from native. Each plugin can only have one language and executable is the main program. And we need to define all the plugins names by `symbols` parameter.
+   - Create a plugin with many symbols
   
-      ```text
-      POST http://{{host}}/plugins/functions
-      Content-Type: application/json
+    ```text
+    POST http://{{host}}/plugins/portable
+    Content-Type: application/json
 
-      {"name":"labelImage", "file": "https://www.emqx.io/downloads/kuiper-plugins/v1.1.2/debian/functions/labelImage_amd64.zip"}
-      ```
+    {"name":"labelImage", "file": "https://www.emqx.io/downloads/kuiper-plugins/v1.1.2/debian/functions/labelImage_amd64.zip"}
+    ```
+  - Get a list of portable plugins
 
-      - Create Portable Plugin, add some more propeties `kind`, `language`, `executable`
+    ```text
+    GET http://{{host}}/plugins/portable
+    Content-Type: application/json
 
-      ```text
-      POST http://{{host}}/plugins/functions
-      Content-Type: application/json
+    ["car", "json"]
+    ```
+    
+  - Get the info of a portable plugin
 
-      {"name":"labelImage", "file": "https://www.emqx.io/downloads/kuiper-plugins/v1.1.2/debian/functions/labelImage_amd64.zip", "kind": 1, "languge":"go", "executable":"labelImage"}
-      ```
+    ```text
+    GET http://{{host}}/plugins/portable/car
+    Content-Type: application/json
+
+    {
+      "name": "car",
+      "version": "v1.0.0",
+      "language": "go",
+      "executable": "server",
+      "sources": [
+        "json","udp","sync"
+      ],
+      "sinks": [
+        "command"
+      ],
+      "functions": [
+        "link", "rank"
+      ]
+    }
+    ```
+  
+  **DISCUSSION**
+  - Get all available sources, sinks and functions from built-in, plugin, service and portable plugins.
+    
+  ```text
+   GET http://{{host}}/sources
+   Content-Type: application/json
+   [
+     "mqtt": {
+       "version": "3.0",
+       "type": "builtin"
+     },
+     "zmq": {
+       "version": "3.0",
+       "type": "plugin-native"
+     },
+     "json": {
+       "version": "v1.0.0",
+       "type": "plugin-portable"
+     }
+     ...
+   ]
+  ```  
 
 2. By file: Like native plugin, put the file in the plugin folder will load it directly. Currently, we load plugin by `*.so` postfix. For portable plugin, this is not working, we need to design:
-   - [ ] What file format to be placed?
-   - [ ] version handling
-   - [ ] Deleted plugin handling
+   - [x] What file format to be placed?
+   - [x] version handling
+   - [x] Deleted plugin handling
 
-**Recommend breaking change here:** plugin json file become mandatory to define all these meta data. Which will also be useful for property reading/validation. 
+   Each portable plugin requires the following structure:
 
-Drawback: may forget to sync between plugin file and its json.
+   - A top-level directory of the name of the plugin.
+     - A json file inside the directory of the name of the plugin.
+     - An executable file inside the directory.
+     - All other dependencies.
+     - Config files (yaml and json) inside 'etc/$pluginType' for each symbol in that plugin.
+
+   Take the `car` plugin as an example. To load it automatically, uses need to put it in this structure:
+
+   ```text
+   etc
+     sources
+       json.yaml
+       json.json
+       udp.yaml
+       udp.json
+       sync.yaml
+       sync.json
+     sinks
+       command.json
+     functions
+       link.json
+       rank.json
+   plugins
+     portable
+       car
+         server
+         car.json
+   ```
+
+   Notice that, the symbol name must be unique for a specific plugin type. By adding the plugin directory to `plugins/portable`, the plugin will be loaded once eKuiper starts.
 
 ## Implementation
 
@@ -231,17 +345,24 @@ There are two parts of runtime
 For eKuiper plugin management runtime, it will need to handle:
 
 1. Manage the register of portable plugin by REST/CLI or file in plugins folder.
-2. Fetch the correct portable plugin when creating a rule refer to the plugin.
-3. Instantiate the source node with the portable plugin, which means start the plugin process. Notice that, the executable for the plugin may be different in different os.
-4. Establish the nanomsg connection to the plugin
-5. Handle shared source instance
-6. Portable plugin health check and error handling
-7. Control the plugin: start, stop, restart, delete
-8. Provide the plugin context: logger, state
+2. Fetch the correct portable plugin and symbol when creating a rule refer to the plugin. 
+3. Establish the nanomsg connection to the plugin as the control channel.
+4. Control the plugin: start, stop, restart
+5. Establish the nanomsg connection to the symbols as the data channel
+6. Control the symbol: run, stop, restart
+7. Handle shared source instance
+8. *Portable plugin health check and error handling*
+9. Symbol *state* management
+10. *Plugin configure like debug, sendTimeout*: validate the ability, need to define all supported arg
 
 For the plugin runtime, it will need to handle:
 
-1. Contruct the local context by parsing command arguments
-2. Establish the nanomsg connection to eKuiper
-3. Handle data and control communication with eKuiper
-4. Clean up if killed
+1. Establish the nanomsg connection as the control channel to manage symbols' lifecycle
+2. Construct the plugin configuration by parsing command arguments
+3. Symbol context construction
+4. *Symbol state handling*
+5. Handle data communication for symbols with eKuiper
+6. Clean up symbols after rule stop
+7. Clean up plugin if killed
+
+All the support must be applied to source, sink and function.
