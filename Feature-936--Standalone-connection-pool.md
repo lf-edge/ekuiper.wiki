@@ -15,8 +15,8 @@ At existing implement, Source and Sink set up and hold the client instances by t
 
 ## Design
 ``client-manager`` is a key-value storage for client instances: connection type (mqtt or edgeX) and connection selector's combination as key, client instances as values.
-connection type: different Source/Sink types, like EdgeX, MQTT
-connection selector: user can configure Source or Sink address by choosing different endpointURL.
+- connection type: different Source/Sink types, like EdgeX, MQTT
+- connection selector: user can configure Source or Sink address by choosing different endpointURL.
 ![design](connection_pool_design.jpg)
 
 
