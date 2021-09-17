@@ -57,6 +57,9 @@ For example, users can define a plugin named `car` and export many symbols for s
 }
 ```
 
+**DISCUSSION**: How to deal with executable in different os? Recommend to create different plugin zip for different os system like native plugin?
+
+Executable environment: let the user install or provide install script as well
 
 ## Usage
 
@@ -262,6 +265,9 @@ Content-Type: application/json
     ```
   
   **DISCUSSION**
+    
+   All the information about a portable plugin are actually provided by the json file. Could we make the same for native plugin? To make sure we can have all the information from the file system without the state db support.
+
   - Get all available sources, sinks and functions from built-in, plugin, service and portable plugins.
     
   ```text
