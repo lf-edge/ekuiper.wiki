@@ -161,7 +161,7 @@ The implement is DefaultContext will add these two new APIs and ``client-manager
    ]
 ```
 
-* get get metadata/connections/mqtt_template
+* get metadata/connections/mqtt_template
 ``` json
    [       
        {
@@ -328,21 +328,21 @@ The implement is DefaultContext will add these two new APIs and ``client-manager
  ]
 ```
 
-* get metadata/connections/mqtt/<name>
+* get metadata/connections/mqtt/_name
 
 ``` json
 {
 "demo_conf":{"qos":0,"servers":["tcp://10.211.55.6:1883","tcp://127.0.0.1"]}
 }
 ```
-* post/put metadata/connections/mqtt/<name>
+* post/put metadata/connections/mqtt/_name
 ``` json
   {
     "demo_conf":{"qos":0,"servers":["tcp://10.211.55.6:1883","tcp://127.0.0.1"]}
   }
 ```
 
-* delete metadata/connections/mqtt/<name>
+* delete metadata/connections/mqtt/_name
 
 
  
