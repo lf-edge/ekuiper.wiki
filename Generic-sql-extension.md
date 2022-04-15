@@ -28,6 +28,24 @@ the configuration for Source include
 * SqlCommand: sql statement against the target database
 * Interval:  sql statement running interval
 
+## sqlCommand
+
+ should only accept select clause
+
+ ``SELECT statement... [WHERE condition | GROUP BY `field_name(s)` HAVING condition] ORDER BY `field_name(s)` [ASC | DESC];``
+
+## Deduplication
+ Sql source need maintain offset for the query. in the sql context, it should use some sql field's offset. So user need config two parameters
+
+* offsetField: the sql filed that can be used as offset
+* offsetValue: initial offset value
+
+After user set the deduplicate field, will generate a condition ``offsetField > offsetValue`` (offsetValue will update by on the latest query result's largest offsetField value), and append this condition to sql's condition part automaticlly
+
+ ``SELECT statement... [WHERE condition | GROUP BY `field_name(s)` HAVING condition] ORDER BY `field_name(s)` [ASC | DESC];``
+
+ 
+
 # SQL Sink
 
 Sql sink write the result data to the target database.
