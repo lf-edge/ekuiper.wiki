@@ -1,7 +1,11 @@
 (Project input always welcome to add to/enhance the list below)
+
 Welcome to LF Edge! Below is a checklist to help you get started as a new technical project.
+
 Please bookmark this page and "watch" (top right of page to enable watching) the page for updates. For any questions, please email [info@lfedge.org](mailto:info@lfedge.org) to connect with LF Edge staff.
+
 Please copy and paste this checklist onto your project wiki to track your progress - Please include links to your finished work.
+
 If you are not familiar with Confluence/Wiki or need a refresher, visit the [Confluence Overview](https://wiki.lfedge.org/display/LE/Confluence+Overview).
 
 * [x] Upon LF Edge TAC Project acceptance, a series of asset transfers will be set in motion. Standard transfer list includes:
