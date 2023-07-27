@@ -43,3 +43,8 @@ Should always fit the usage in resource-constrained, bandwidth sensitive and mas
 
 * SDK vs API
 * Modularize and module tool
+
+## Industry
+
+* No OTA: enhance plugin and AI model
+* Predefine rule like sourcing
