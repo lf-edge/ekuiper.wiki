@@ -32,7 +32,7 @@ Should always fit the usage in resource-constrained, bandwidth sensitive and mas
 
 ## SQL expressiveness
 
-* Define variable by let
+* Define variable by let  +1
 * Pattern Recognition
 * With CTE/subquery
 
