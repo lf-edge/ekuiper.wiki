@@ -3,6 +3,7 @@
 Should always fit the usage in resource-constrained, bandwidth sensitive and mass deployment node environments.
 
 * Smaller footprint and higher throughput
+*** Daily performance benchmark**  +3
 * Self manageable: the management operation should be automatic in most cases
 * Sys table for configures, and aggregate metrics
 * Edge/cloud connection enhancement: cache, resume etc.
@@ -38,6 +39,8 @@ Should always fit the usage in resource-constrained, bandwidth sensitive and mas
 
 * Source cache for back pressure
 * Faster checkpoint
+
+## Cluster for LB/HA
 
 ## Integration
 
