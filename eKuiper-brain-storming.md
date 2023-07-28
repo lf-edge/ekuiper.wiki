@@ -6,6 +6,7 @@ Should always fit the usage in resource-constrained, bandwidth sensitive and mas
 * Self manageable: the management operation should be automatic in most cases
 * Edge/cloud connection enhancement: cache, resume etc.
 * Measurable, monitor and alert
+* Error handling
 * Rate limit
 
 ## Multi-stream
