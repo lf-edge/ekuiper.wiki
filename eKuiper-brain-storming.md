@@ -9,6 +9,7 @@ Should always fit the usage in resource-constrained, bandwidth sensitive and mas
 * Edge/cloud connection enhancement: cache, resume etc.
 * Measurable, monitor and alert
   * Customize metrics
+* Export diagnostic info by one command, like go env +2
 * Error handling
 * Rate limit
 
