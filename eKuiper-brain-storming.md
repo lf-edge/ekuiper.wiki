@@ -4,8 +4,10 @@ Should always fit the usage in resource-constrained, bandwidth sensitive and mas
 
 * Smaller footprint and higher throughput
 * Self manageable: the management operation should be automatic in most cases
+* Sys table for configures, and aggregate metrics
 * Edge/cloud connection enhancement: cache, resume etc.
 * Measurable, monitor and alert
+  * Customize metrics
 * Error handling
 * Rate limit
 
@@ -18,17 +20,19 @@ Should always fit the usage in resource-constrained, bandwidth sensitive and mas
 ## Optimize for schema-less data
 
 * Avoid performance reduction
-* Infer schema: more static validation
+* Infer schema: more static validation (Rockset)
 
 ## Serialization
 
 * Faster format
 * Partly decode: only decode part of the message for the required field
+* Encrypt/decrypt
 
 ## SQL expressiveness
 
 * Define variable by let
 * Pattern Recognition
+* With CTE/subquery
 
 ## Fault-tolerance
 
@@ -43,9 +47,22 @@ Should always fit the usage in resource-constrained, bandwidth sensitive and mas
 ## Programable
 
 * SDK vs API
-* Modularize and module tool
+* Modularize and module tool (xgo & xcaddy)
 
 ## Industry
 
 * No OTA: enhance plugin and AI model
 * Predefine rule like sourcing
+
+## Connectors
+
+* grpc
+* websocket
+* http2 push: android 车机
+* ssh
+
+## Refactor
+
+* gorilla/mux -> chi
+* Runtime optimization: constant folding
+* Incremental window
