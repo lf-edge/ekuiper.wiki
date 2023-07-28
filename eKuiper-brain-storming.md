@@ -57,6 +57,7 @@ Should always fit the usage in resource-constrained, bandwidth sensitive and mas
 ## Industry
 
 * No OTA: enhance plugin and AI model 
+* AI by WASM edge
 * Predefine rule like sourcing
 
 ## Connectors
