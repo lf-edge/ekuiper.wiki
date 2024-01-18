@@ -3,6 +3,7 @@
 - Nodes provide a concurrency parameter, which can start multiple Go routines.
 - Each Go routine in a node is completely independent, making the results of node execution unordered.
 
+![image](https://github.com/lf-edge/ekuiper/assets/792416/ba1017f9-41a6-4ec6-8473-47f374247841)
 The current parallel relationship is actually starting multiple replicas of the node.
 
 ### Main Issues:
@@ -45,6 +46,7 @@ Observations and Conclusions
 - Stateful operators may become bottlenecks, but in actual applications, this part of state calculation is usually very small and has little overall impact.
 - The current main CPU-intensive calculations are concentrated in the source decoding part, the sink encoding compression part, the sink data template conversion part, the AI inference part, most of which can support ordered parallelism
 
+![image](https://github.com/lf-edge/ekuiper/assets/792416/261bd90d-5384-4c46-bf63-aa85fa9ec8e7)
 Parallelism occurs inside the node, and the node itself guarantees order.
 
 Ordered parallelism is technically optional and has been applied in the Lianyou project.
